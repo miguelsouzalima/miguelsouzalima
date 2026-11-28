@@ -1,0 +1,38 @@
+name: Update developer XP
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * 1'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/update_progress.py'
+      - '.github/workflows/developer-xp.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: developer-xp
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate progress panel
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/update_progress.py
+      - name: Publish changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/progress.svg
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh developer XP"
+            git push
+          fi
